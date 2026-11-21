@@ -36,7 +36,10 @@ namespace DrakesOmniConfig
 
         private void Awake()
         {
-            _harmony.PatchAll();
+            // Defensive host: patch classes are applied one by one, runtime errors are attributed to the mod that
+            // threw them, and BepInEx/DrakeMods-compat-report.txt lists which other mods touch the same methods.
+            var guard = global::DrakesOmniConfig.Defense.ModGuard.Create(ModName, GUID, Version, typeof(DrakesOmniConfigPlugin).Assembly, _harmony, Logger);
+            guard.PatchAll();
 
             var mainConfig = new MainConfig(Config);
             ModLog.Init(Logger, mainConfig.MinimumLogLevel.Value);
@@ -50,6 +53,7 @@ namespace DrakesOmniConfig
 
             _orchestrator.Bootstrap(mainConfig.ModletsFolder.Value);
             NodeLibrary.RegisterAll();
+            guard.Arm();
             gameObject.AddComponent<NodeTicker>();
             Logger.LogInfo($"{ModName} {Version} Awake.");
         }

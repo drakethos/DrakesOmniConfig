@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Defensive against other mods (ModGuard)**, client and server plugin: each Harmony patch class is applied on its own (one that cannot be applied is skipped and named, the rest still loads); errors on patched methods are logged as `[Error origin: <mod>]` with the mod whose code threw, once per distinct error; every trigger and hook patch catches its own failures, so a broken rule or another mod's data can't break equip, pickup, crafting or the dialog. `BepInEx/DrakeMods-compat-report.txt` lists loaded plugins and shared methods. The guard is built into the DLLs (no DrakeModsLibs needed).
 - **Node rules** (Phase 2): YAML rule chains in a modlet's `nodes/` folder — a trigger (equip, unequip,
   pickup, craft, consume, hit, broke, interval, spawn), conditions (item, target, chance, quality, hasItem,
   equipped, health, biome, time; any can be inverted) and actions (give, remove, durability, status,

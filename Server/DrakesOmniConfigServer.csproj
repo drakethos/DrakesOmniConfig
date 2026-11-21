@@ -111,6 +111,7 @@
     nothing enforces that automatically with this old-style (non-SDK) csproj.
   -->
   <ItemGroup>
+    <Compile Include="..\src\Defense\ModGuard.cs" />
     <Compile Include="..\src\Config\Settings\MainConfig.cs" />
     <Compile Include="..\src\Config\Settings\ModLog.cs" />
     <Compile Include="..\src\Config\Modlets\Schema\ModletManifest.cs" />

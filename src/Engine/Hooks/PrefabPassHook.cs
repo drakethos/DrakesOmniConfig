@@ -38,7 +38,14 @@ internal static class PrefabPassHook
     {
         private static void Postfix(ZNetScene __instance)
         {
-            Apply(__instance);
+            try
+            {
+                Apply(__instance);
+            }
+            catch (System.Exception __guardEx)
+            {
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("ZNetScene_Awake_Patch.Postfix", __guardEx);
+            }
         }
     }
 

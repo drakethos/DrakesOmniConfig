@@ -61,7 +61,14 @@ internal sealed class ModletOrchestrator : IAdminHandler
     {
         private static void Postfix()
         {
-            _current?.OnZNetAwake();
+            try
+            {
+                _current?.OnZNetAwake();
+            }
+            catch (System.Exception __guardEx)
+            {
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("ZNet_Awake_Patch.Postfix", __guardEx);
+            }
         }
     }
 

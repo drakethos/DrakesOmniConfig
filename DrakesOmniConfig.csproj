@@ -103,6 +103,7 @@
     <Reference Include="System.Core" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="src\Defense\ModGuard.cs" />
     <Compile Include="src\DrakesOmniConfig.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="src\Config\Settings\MainConfig.cs" />

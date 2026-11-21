@@ -42,9 +42,16 @@ internal static class ItemTriggers
         // triggerEquipEffects is false when the game re-equips a saved loadout on load, which must not fire rules.
         private static void Postfix(Humanoid __instance, ItemDrop.ItemData item, bool triggerEquipEffects, bool __result)
         {
-            if (__result && triggerEquipEffects && item != null && RuleEngine.HasRules("equip") && IsLocal(__instance))
+            try
             {
-                RuleEngine.Fire("equip", item, NodeValues.ItemId(item));
+                if (__result && triggerEquipEffects && item != null && RuleEngine.HasRules("equip") && IsLocal(__instance))
+                {
+                    RuleEngine.Fire("equip", item, NodeValues.ItemId(item));
+                }
+            }
+            catch (System.Exception __guardEx)
+            {
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("EquipPatch.Postfix", __guardEx);
             }
         }
     }
@@ -54,14 +61,29 @@ internal static class ItemTriggers
     {
         private static void Prefix(Humanoid __instance, ItemDrop.ItemData item, out bool __state)
         {
-            __state = item != null && RuleEngine.HasRules("unequip") && IsLocal(__instance) && __instance.IsItemEquiped(item);
+            try
+            {
+                __state = item != null && RuleEngine.HasRules("unequip") && IsLocal(__instance) && __instance.IsItemEquiped(item);
+            }
+            catch (System.Exception __guardEx)
+            {
+                __state = default!;
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("UnequipPatch.Prefix", __guardEx);
+            }
         }
 
         private static void Postfix(ItemDrop.ItemData item, bool triggerEquipEffects, bool __state)
         {
-            if (__state && triggerEquipEffects)
+            try
             {
-                RuleEngine.Fire("unequip", item, NodeValues.ItemId(item));
+                if (__state && triggerEquipEffects)
+                {
+                    RuleEngine.Fire("unequip", item, NodeValues.ItemId(item));
+                }
+            }
+            catch (System.Exception __guardEx)
+            {
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("UnequipPatch.Postfix", __guardEx);
             }
         }
     }
@@ -71,18 +93,33 @@ internal static class ItemTriggers
     {
         private static void Prefix(Humanoid __instance, GameObject go, out ItemDrop.ItemData? __state)
         {
-            __state = null;
-            if (go != null && RuleEngine.HasRules("pickup") && IsLocal(__instance))
+            try
             {
-                __state = go.GetComponent<ItemDrop>()?.m_itemData;
+                __state = null;
+                if (go != null && RuleEngine.HasRules("pickup") && IsLocal(__instance))
+                {
+                    __state = go.GetComponent<ItemDrop>()?.m_itemData;
+                }
+            }
+            catch (System.Exception __guardEx)
+            {
+                __state = default!;
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("PickupPatch.Prefix", __guardEx);
             }
         }
 
         private static void Postfix(bool __result, ItemDrop.ItemData? __state)
         {
-            if (__result && __state != null)
+            try
             {
-                RuleEngine.Fire("pickup", __state, NodeValues.ItemId(__state));
+                if (__result && __state != null)
+                {
+                    RuleEngine.Fire("pickup", __state, NodeValues.ItemId(__state));
+                }
+            }
+            catch (System.Exception __guardEx)
+            {
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("PickupPatch.Postfix", __guardEx);
             }
         }
     }
@@ -92,9 +129,16 @@ internal static class ItemTriggers
     {
         private static void Postfix(Player __instance, ItemDrop.ItemData item, bool __result)
         {
-            if (__result && item != null && RuleEngine.HasRules("consume") && IsLocal(__instance))
+            try
             {
-                RuleEngine.Fire("consume", item, NodeValues.ItemId(item));
+                if (__result && item != null && RuleEngine.HasRules("consume") && IsLocal(__instance))
+                {
+                    RuleEngine.Fire("consume", item, NodeValues.ItemId(item));
+                }
+            }
+            catch (System.Exception __guardEx)
+            {
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("ConsumePatch.Postfix", __guardEx);
             }
         }
     }
@@ -113,50 +157,65 @@ internal static class ItemTriggers
     {
         private static void Prefix(Player player, Recipe ___m_craftRecipe, ItemDrop.ItemData ___m_craftUpgradeItem, out CraftState? __state)
         {
-            __state = null;
-            if (player == null || ___m_craftRecipe == null || ___m_craftRecipe.m_item == null || !RuleEngine.HasRules("craft") || !IsLocal(player))
+            try
             {
-                return;
-            }
+                __state = null;
+                if (player == null || ___m_craftRecipe == null || ___m_craftRecipe.m_item == null || !RuleEngine.HasRules("craft") || !IsLocal(player))
+                {
+                    return;
+                }
 
-            string id = ___m_craftRecipe.m_item.gameObject.name;
-            List<ItemDrop.ItemData> items = player.GetInventory().GetAllItems();
-            __state = new CraftState
+                string id = ___m_craftRecipe.m_item.gameObject.name;
+                List<ItemDrop.ItemData> items = player.GetInventory().GetAllItems();
+                __state = new CraftState
+                {
+                    ItemId = id,
+                    Upgrade = ___m_craftUpgradeItem,
+                    UpgradeQuality = ___m_craftUpgradeItem?.m_quality ?? 0,
+                    Before = new HashSet<ItemDrop.ItemData>(items),
+                    CountBefore = items.Where(i => NodeValues.ItemId(i) == id).Sum(i => i.m_stack)
+                };
+            }
+            catch (System.Exception __guardEx)
             {
-                ItemId = id,
-                Upgrade = ___m_craftUpgradeItem,
-                UpgradeQuality = ___m_craftUpgradeItem?.m_quality ?? 0,
-                Before = new HashSet<ItemDrop.ItemData>(items),
-                CountBefore = items.Where(i => NodeValues.ItemId(i) == id).Sum(i => i.m_stack)
-            };
+                __state = default!;
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("CraftPatch.Prefix", __guardEx);
+            }
         }
 
         private static void Postfix(Player player, CraftState? __state)
         {
-            if (__state == null)
+            try
             {
-                return;
-            }
-
-            if (__state.Upgrade != null)
-            {
-                if (__state.Upgrade.m_quality > __state.UpgradeQuality)
+                if (__state == null)
                 {
-                    RuleEngine.Fire("craft", __state.Upgrade, __state.ItemId);
+                    return;
                 }
 
-                return;
-            }
+                if (__state.Upgrade != null)
+                {
+                    if (__state.Upgrade.m_quality > __state.UpgradeQuality)
+                    {
+                        RuleEngine.Fire("craft", __state.Upgrade, __state.ItemId);
+                    }
 
-            List<ItemDrop.ItemData> items = player.GetInventory().GetAllItems();
-            var matching = items.Where(i => NodeValues.ItemId(i) == __state.ItemId).ToList();
-            if (matching.Sum(i => i.m_stack) <= __state.CountBefore)
+                    return;
+                }
+
+                List<ItemDrop.ItemData> items = player.GetInventory().GetAllItems();
+                var matching = items.Where(i => NodeValues.ItemId(i) == __state.ItemId).ToList();
+                if (matching.Sum(i => i.m_stack) <= __state.CountBefore)
+                {
+                    return; // nothing was made (missing materials, full inventory)
+                }
+
+                ItemDrop.ItemData crafted = matching.FirstOrDefault(i => !__state.Before.Contains(i)) ?? matching.Last();
+                RuleEngine.Fire("craft", crafted, __state.ItemId);
+            }
+            catch (System.Exception __guardEx)
             {
-                return; // nothing was made (missing materials, full inventory)
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("CraftPatch.Postfix", __guardEx);
             }
-
-            ItemDrop.ItemData crafted = matching.FirstOrDefault(i => !__state.Before.Contains(i)) ?? matching.Last();
-            RuleEngine.Fire("craft", crafted, __state.ItemId);
         }
     }
 
@@ -166,14 +225,29 @@ internal static class ItemTriggers
     {
         private static void Prefix(Humanoid __instance, ItemDrop.ItemData item, out bool __state)
         {
-            __state = item != null && item.m_durability > 0f && RuleEngine.HasRules("broke") && IsLocal(__instance);
+            try
+            {
+                __state = item != null && item.m_durability > 0f && RuleEngine.HasRules("broke") && IsLocal(__instance);
+            }
+            catch (System.Exception __guardEx)
+            {
+                __state = default!;
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("BrokePatch.Prefix", __guardEx);
+            }
         }
 
         private static void Postfix(ItemDrop.ItemData item, bool __state)
         {
-            if (__state && item.m_durability <= 0f)
+            try
             {
-                NodeTicker.ReportBroke(item);
+                if (__state && item.m_durability <= 0f)
+                {
+                    NodeTicker.ReportBroke(item);
+                }
+            }
+            catch (System.Exception __guardEx)
+            {
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("BrokePatch.Postfix", __guardEx);
             }
         }
     }
@@ -202,9 +276,16 @@ internal static class ItemTriggers
     {
         private static void Prefix(Character __instance, HitData hit)
         {
-            if (__instance != Player.m_localPlayer)
+            try
             {
-                OnHit(__instance, hit);
+                if (__instance != Player.m_localPlayer)
+                {
+                    OnHit(__instance, hit);
+                }
+            }
+            catch (System.Exception __guardEx)
+            {
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("HitCharacterPatch.Prefix", __guardEx);
             }
         }
     }
@@ -212,30 +293,80 @@ internal static class ItemTriggers
     [HarmonyPatch(typeof(Destructible), nameof(Destructible.Damage))]
     private static class HitDestructiblePatch
     {
-        private static void Prefix(Destructible __instance, HitData hit) => OnHit(__instance, hit);
+        private static void Prefix(Destructible __instance, HitData hit) 
+        {
+            try
+            {
+                OnHit(__instance, hit);
+            }
+            catch (System.Exception __guardEx)
+            {
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("HitDestructiblePatch.Prefix", __guardEx);
+            }
+        }
     }
 
     [HarmonyPatch(typeof(MineRock5), nameof(MineRock5.Damage))]
     private static class HitMineRock5Patch
     {
-        private static void Prefix(MineRock5 __instance, HitData hit) => OnHit(__instance, hit);
+        private static void Prefix(MineRock5 __instance, HitData hit) 
+        {
+            try
+            {
+                OnHit(__instance, hit);
+            }
+            catch (System.Exception __guardEx)
+            {
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("HitMineRock5Patch.Prefix", __guardEx);
+            }
+        }
     }
 
     [HarmonyPatch(typeof(MineRock), nameof(MineRock.Damage))]
     private static class HitMineRockPatch
     {
-        private static void Prefix(MineRock __instance, HitData hit) => OnHit(__instance, hit);
+        private static void Prefix(MineRock __instance, HitData hit) 
+        {
+            try
+            {
+                OnHit(__instance, hit);
+            }
+            catch (System.Exception __guardEx)
+            {
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("HitMineRockPatch.Prefix", __guardEx);
+            }
+        }
     }
 
     [HarmonyPatch(typeof(TreeBase), nameof(TreeBase.Damage))]
     private static class HitTreePatch
     {
-        private static void Prefix(TreeBase __instance, HitData hit) => OnHit(__instance, hit);
+        private static void Prefix(TreeBase __instance, HitData hit) 
+        {
+            try
+            {
+                OnHit(__instance, hit);
+            }
+            catch (System.Exception __guardEx)
+            {
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("HitTreePatch.Prefix", __guardEx);
+            }
+        }
     }
 
     [HarmonyPatch(typeof(TreeLog), nameof(TreeLog.Damage))]
     private static class HitLogPatch
     {
-        private static void Prefix(TreeLog __instance, HitData hit) => OnHit(__instance, hit);
+        private static void Prefix(TreeLog __instance, HitData hit) 
+        {
+            try
+            {
+                OnHit(__instance, hit);
+            }
+            catch (System.Exception __guardEx)
+            {
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("HitLogPatch.Prefix", __guardEx);
+            }
+        }
     }
 }

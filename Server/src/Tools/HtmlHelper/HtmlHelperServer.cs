@@ -40,9 +40,16 @@ internal static class HtmlHelperServer
     {
         private static void Postfix()
         {
-            string manifestPath = Path.Combine(Paths.ConfigPath, "DrakesOmniConfig", "GameDataManifest.json");
-            Directory.CreateDirectory(Path.GetDirectoryName(manifestPath)!);
-            EnsureGameDataManifest(manifestPath);
+            try
+            {
+                string manifestPath = Path.Combine(Paths.ConfigPath, "DrakesOmniConfig", "GameDataManifest.json");
+                Directory.CreateDirectory(Path.GetDirectoryName(manifestPath)!);
+                EnsureGameDataManifest(manifestPath);
+            }
+            catch (System.Exception __guardEx)
+            {
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("ZNetScene_Awake_ManifestPatch.Postfix", __guardEx);
+            }
         }
     }
 

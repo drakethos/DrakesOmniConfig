@@ -114,13 +114,21 @@ internal sealed class ImguiDialog : MonoBehaviour, IDialogRenderer
     {
         private static bool Prefix(ref bool __result)
         {
-            if (_instance == null || !_instance.IsOpen)
+            try
             {
+                if (_instance == null || !_instance.IsOpen)
+                {
+                    return true;
+                }
+
+                __result = false;
+                return false;
+            }
+            catch (System.Exception __guardEx)
+            {
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("BlockInputPatch.Prefix", __guardEx);
                 return true;
             }
-
-            __result = false;
-            return false;
         }
     }
 
@@ -129,10 +137,17 @@ internal sealed class ImguiDialog : MonoBehaviour, IDialogRenderer
     {
         private static void Postfix()
         {
-            if (_instance != null && _instance.IsOpen)
+            try
             {
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
+                if (_instance != null && _instance.IsOpen)
+                {
+                    Cursor.lockState = CursorLockMode.None;
+                    Cursor.visible = true;
+                }
+            }
+            catch (System.Exception __guardEx)
+            {
+                global::DrakesOmniConfig.Defense.ModGuard.PatchFailed("FreeMousePatch.Postfix", __guardEx);
             }
         }
     }
