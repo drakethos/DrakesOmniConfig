@@ -21,7 +21,15 @@ internal static class DialogService
     /// <summary>Tests set this to exercise the built-in dialog on a profile that has DrakeModsLibs.</summary>
     public static bool ForceBuiltIn { get; set; }
 
-    public static bool LibsAvailable => !ForceBuiltIn && !_libsFailed && Chainloader.PluginInfos.ContainsKey(LibsGuid);
+    // Drake mods now carry DrakeModsLibs inside their own DLL and each brings a tiny "com.drakemods.libs" settings
+    // plugin, so the plugin id alone no longer means the standalone DrakeModsLibs.dll this mod compiles against is
+    // loaded. Only use the Libs window when that assembly is really there.
+    public static bool LibsAvailable => !ForceBuiltIn && !_libsFailed && Chainloader.PluginInfos.ContainsKey(LibsGuid) && StandaloneLibsLoaded;
+
+    private static bool? _standaloneLibs;
+
+    private static bool StandaloneLibsLoaded => _standaloneLibs ??= Array.Exists(AppDomain.CurrentDomain.GetAssemblies(),
+        a => string.Equals(a.GetName().Name, "DrakeModsLibs", StringComparison.Ordinal));
 
     /// <summary>"libs" or "builtin": which renderer the dialog on screen uses.</summary>
     public static string Renderer => _renderer is ImguiDialog ? "builtin" : _renderer != null ? "libs" : "";
