@@ -9,7 +9,6 @@ using System.Linq;
 using BepInEx;
 using BepInEx.Logging;
 using DrakesOmniConfig.Forge.Format;
-using Jotunn.Managers;
 using UnityEngine;
 
 namespace DrakesOmniConfig.Forge;
@@ -99,7 +98,8 @@ public sealed class ForgeHost : MonoBehaviour
             Shared = host;
         if (!options.IsShared)
             ClaimPacks(options.PackFolders);
-        PrefabManager.OnVanillaPrefabsAvailable += host.OnVanillaPrefabsAvailable;
+        ForgeGame.Init();
+        ForgeGame.VanillaPrefabsAvailable += host.OnVanillaPrefabsAvailable;
         return host;
     }
 
@@ -150,7 +150,7 @@ public sealed class ForgeHost : MonoBehaviour
     private void OnVanillaPrefabsAvailable()
     {
         // Fires on every main-menu visit; clones only need registering once.
-        PrefabManager.OnVanillaPrefabsAvailable -= OnVanillaPrefabsAvailable;
+        ForgeGame.VanillaPrefabsAvailable -= OnVanillaPrefabsAvailable;
 
         var installed = LoadPacks(_options.PackFolders, isDev: false);
         var dev = LoadPacks(_options.DevFolders, isDev: true);

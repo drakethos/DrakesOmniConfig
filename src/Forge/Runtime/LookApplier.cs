@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using DrakesOmniConfig.Forge.Format;
-using Jotunn.Managers;
 using UnityEngine;
 
 namespace DrakesOmniConfig.Forge;
@@ -40,18 +39,29 @@ internal static class LookApplier
 
         var donors = VisualRenderers(prefab).ToList();
         var template = donors.SelectMany(r => r.sharedMaterials).FirstOrDefault(m => m != null);
+        // The body a rigged file replaces: the biggest skinned mesh that's showing (bounds and root bone come from it).
+        var replaced = donors.OfType<SkinnedMeshRenderer>().Where(r => r.enabled && r.sharedMesh != null)
+            .OrderByDescending(r => r.sharedMesh.vertexCount).FirstOrDefault();
         foreach (var donor in donors)
             donor.enabled = false;
-
-        // Under the visual root (attach for items), so held items show the model as well as dropped ones.
-        var visual = new GameObject(GameNames.VisualChild);
-        visual.transform.SetParent(Parts.VisualRoot(prefab), false);
 
         // Named as the app names them (its material list), so material overrides can target "glb default" etc.
         var materials = model.Materials.Select((m, i) => GlbMaterial(m, m.Name ?? $"glb material {i}", template, textures, file, warnings)).ToList();
         var fallback = GlbMaterial(new GlbMaterial(), "glb default", template, textures, file, warnings);
+
+        // Rigged parts bend with the prefab's skeleton; the rest are still meshes.
+        var still = model.Skins.Count > 0
+            ? Skinning.Build(prefab, model, materials, fallback, replaced, file, warnings)
+            : new HashSet<int>(Enumerable.Range(0, model.Submeshes.Count));
+        if (still.Count == 0)
+            return;
+
+        // Under the visual root (attach for items), so held items show the model as well as dropped ones.
+        var visual = NewVisual(prefab);
         for (var i = 0; i < model.Submeshes.Count; i++)
         {
+            if (!still.Contains(i))
+                continue;
             var sub = model.Submeshes[i];
             var part = new GameObject($"glb{i}_{sub.Name ?? "mesh"}");
             part.transform.SetParent(visual.transform, false);
@@ -70,6 +80,22 @@ internal static class LookApplier
             part.AddComponent<MeshFilter>().sharedMesh = mesh;
             part.AddComponent<MeshRenderer>().sharedMaterial = sub.Material >= 0 && sub.Material < materials.Count ? materials[sub.Material] : fallback;
         }
+    }
+
+    /// <summary>
+    /// The child a replacement model hangs from: under the visual root (attach for items, so held items show it too),
+    /// but at the prefab root's pose. Model files and borrowed meshes are in root space (as the app shows and exports
+    /// them), while attach is usually turned and moved (spears, swords: ~180° about Y); parenting them straight to
+    /// attach applied that a second time and put them backwards in game. Same as kitbash parts' holder.
+    /// </summary>
+    private static GameObject NewVisual(GameObject prefab)
+    {
+        var visual = new GameObject(GameNames.VisualChild);
+        visual.transform.SetParent(Parts.VisualRoot(prefab), false);
+        visual.transform.position = prefab.transform.position;
+        visual.transform.rotation = prefab.transform.rotation;
+        visual.transform.localScale = Vector3.one;
+        return visual;
     }
 
     private static Material GlbMaterial(DrakesOmniConfig.Forge.Format.GlbMaterial source, string name, Material? template, TextureCache textures, string file, List<string> warnings)
@@ -155,7 +181,7 @@ internal static class LookApplier
             return;
         }
 
-        var source = PrefabManager.Instance.GetPrefab(mesh.Prefab);
+        var source = ForgeGame.GetPrefab(mesh.Prefab!);
         if (source == null)
         {
             warnings.Add($"look.mesh.prefab '{mesh.Prefab}' not found");
@@ -171,8 +197,7 @@ internal static class LookApplier
         foreach (var donor in VisualRenderers(prefab))
             donor.enabled = false;
 
-        var visual = new GameObject(GameNames.VisualChild);
-        visual.transform.SetParent(Parts.VisualRoot(prefab), false);
+        var visual = NewVisual(prefab);
 
         var srcRoot = source.transform;
         var copied = 0;
@@ -341,8 +366,8 @@ internal static class LookApplier
     private static Material? ResolveArmorSource(MaterialOverride ov, List<string> warnings)
     {
         if (ov.FromPrefab == null)
-            return ov.FromMaterial != null ? PrefabManager.Cache.GetPrefab<Material>(ov.FromMaterial) : null;
-        var prefab = PrefabManager.Instance.GetPrefab(ov.FromPrefab);
+            return ov.FromMaterial != null ? ForgeGame.Find<Material>(ov.FromMaterial) : null;
+        var prefab = ForgeGame.GetPrefab(ov.FromPrefab);
         var material = prefab != null ? LookBaseline.OriginalArmorMaterial(prefab) : null;
         if (material == null)
             warnings.Add($"'{ov.FromPrefab}' has no body armour material to borrow");
@@ -353,7 +378,7 @@ internal static class LookApplier
     {
         if (ov.FromPrefab != null)
         {
-            var prefab = PrefabManager.Instance.GetPrefab(ov.FromPrefab);
+            var prefab = ForgeGame.GetPrefab(ov.FromPrefab);
             if (prefab == null)
             {
                 warnings.Add($"material source prefab '{ov.FromPrefab}' not found");
@@ -372,7 +397,7 @@ internal static class LookApplier
 
         if (ov.FromMaterial != null)
         {
-            var material = PrefabManager.Cache.GetPrefab<Material>(ov.FromMaterial);
+            var material = ForgeGame.Find<Material>(ov.FromMaterial);
             if (material == null)
                 warnings.Add($"material '{ov.FromMaterial}' not found");
             return material;
@@ -415,7 +440,7 @@ internal static class LookApplier
     /// <summary>Borrows another prefab's icon (look.iconFrom): the same sprite Valheim shows for it.</summary>
     private static void ApplyIconFrom(GameObject prefab, string sourceName, List<string> warnings)
     {
-        var source = PrefabManager.Instance.GetPrefab(sourceName);
+        var source = ForgeGame.GetPrefab(sourceName);
         if (source == null)
         {
             warnings.Add($"look.iconFrom '{sourceName}' not found");

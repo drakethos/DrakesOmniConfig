@@ -33,7 +33,9 @@ public enum RecipeKind
     /// <summary>New build piece cloned from a Piece prefab.</summary>
     Piece,
     /// <summary>Changes the look of an existing vanilla prefab in place. No new id.</summary>
-    Reskin
+    Reskin,
+    /// <summary>New creature (network prefab, saved with the world) cloned from a Character prefab, e.g. a player-like NPC from Player.</summary>
+    Creature
 }
 
 /// <summary>
@@ -58,6 +60,12 @@ public sealed class ItemRecipe
     public CraftRecipe? Craft { get; set; }
     public SnapRecipe? Snap { get; set; }
 
+    /// <summary>
+    /// Component swaps on the root, done before removals: the old type name → a new type that shares a base class with it
+    /// (Player → a Humanoid subclass). The fields of the shared base classes are copied, and references to the old
+    /// component elsewhere in the prefab are pointed at the new one.
+    /// </summary>
+    public Dictionary<string, string> ReplaceComponents { get; set; } = new();
     /// <summary>Component type names removed from the root (e.g. PrivateArea for a ward without warding).</summary>
     public List<string> RemoveComponents { get; set; } = new();
     /// <summary>Components added to the root (Rigidbody, BoxCollider, any Valheim script…). Set their fields via <see cref="Fields"/>.</summary>

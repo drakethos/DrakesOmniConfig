@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Looks without Jotunn.** The embedded Forge is now Drakes Asset Forge 0.5 (re-synced with `build/scripts/sync_forge.py`): it finds and registers prefabs itself, through Valheim's own asset catalog, so item looks work whether or not Jotunn is installed (before, looks stayed off without Jotunn). Also from Forge 0.5: rigged models, and creatures that load on demand.
 - **Other mods' settings** (Phase F1, `docs/plans/PHASE-F-mod-configs-and-flags.md`): a modlet's `configs:` list sets any
   installed mod's BepInEx setting (plugin GUID, section, key) with the same value math as overrides. Values live in
   memory only (the mod's `.cfg` file is never changed), relative edits start from the mod's own value, removing a

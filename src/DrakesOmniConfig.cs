@@ -27,6 +27,7 @@ namespace DrakesOmniConfig
     
     // Soft: popups use DrakeModsLibs' window when it is installed, a built-in dialog otherwise. Never required.
     [BepInDependency("com.drakemods.libs", BepInDependency.DependencyFlags.SoftDependency)]
+    // Load order only: when Jotunn is installed, load after it. Looks (Forge) don't need Jotunn.
     [BepInDependency("com.jotunn.jotunn", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInPlugin(GUID, ModName, Version)]
     public partial class DrakesOmniConfigPlugin : BaseUnityPlugin

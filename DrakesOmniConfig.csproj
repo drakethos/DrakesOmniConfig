@@ -99,10 +99,14 @@
       <HintPath>$(CorlibPath)\UnityEngine.TextRenderingModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
-    <!-- Embedded Forge (src/Forge, from Drakes Asset Forge via build/scripts/sync_forge.py): item looks. Jotunn is a SOFT
-         dependency, compile-only: without it the looks part stays off and everything else works. Never shipped. -->
-    <Reference Include="Jotunn">
-      <HintPath>libs\Jotunn.dll</HintPath>
+    <!-- Embedded Forge (src/Forge, from Drakes Asset Forge 0.5+ via build/scripts/sync_forge.py): item looks. Forge needs no
+         Jotunn: it finds prefabs through Valheim's soft-referenced asset catalog (SoftReferenceableAssets). -->
+    <Reference Include="SoftReferenceableAssets">
+      <HintPath>$(CorlibPath)\SoftReferenceableAssets.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AnimationModule">
+      <HintPath>$(CorlibPath)\UnityEngine.AnimationModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.ImageConversionModule">

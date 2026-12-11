@@ -188,6 +188,37 @@ internal static class FieldSetter
             throw Mismatch(value, type);
         }
 
+        // Prefab references by name: "SwordBronze" for a GameObject field, or for a field of a component type (ItemDrop…).
+        if (type == typeof(GameObject) || typeof(Component).IsAssignableFrom(type))
+        {
+            var name = value.AsString() ?? throw Mismatch(value, type);
+            if (name.Length == 0)
+                return null;
+            var prefab = ForgeGame.GetPrefab(name) ?? throw new FormatException($"no prefab named '{name}'");
+            if (type == typeof(GameObject))
+                return prefab;
+            return prefab.GetComponent(type) ?? throw new FormatException($"prefab '{name}' has no {type.Name}");
+        }
+
+        // Lists and arrays: a JSON array, each entry converted like a single value (m_defaultItems: ["SwordBronze", …]).
+        if (type.IsArray && value.IsArray)
+        {
+            var element = type.GetElementType()!;
+            var array = Array.CreateInstance(element, value.Count);
+            for (var i = 0; i < value.Count; i++)
+                array.SetValue(Convert(value.Items[i], element), i);
+            return array;
+        }
+
+        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>) && value.IsArray)
+        {
+            var element = type.GetGenericArguments()[0];
+            var list = (System.Collections.IList)Activator.CreateInstance(type);
+            foreach (var item in value.Items)
+                list.Add(Convert(item, element));
+            return list;
+        }
+
         throw new NotSupportedException($"can't set a {type.Name} from a recipe yet");
     }
 

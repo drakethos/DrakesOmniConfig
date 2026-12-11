@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using BepInEx;
-using BepInEx.Bootstrap;
 using BepInEx.Logging;
 using DrakesOmniConfig.Config.Settings;
 using DrakesOmniConfig.Forge;
@@ -13,11 +12,10 @@ namespace DrakesOmniConfig.Engine.Looks;
 /// Item looks (recolours, borrowed materials, parts) from modlets' looks/*.json, built by the Forge code compiled into
 /// this mod (src/Forge). The server syncs the recipes as text; every side builds them locally from its own game files.
 /// Looks are Forge reskins: they change an existing prefab in place, so they work live, including on a modlet clone
-/// ("base": "PoisonSoup"). Jotunn is a soft dependency: without it looks stay off and everything else works.
+/// ("base": "PoisonSoup"). Forge needs no Jotunn (it finds and registers prefabs itself), so looks are always on.
 /// </summary>
 internal static class LookBridge
 {
-    private const string JotunnGuid = "com.jotunn.jotunn";
     private const string PackPrefix = "omniconfig.";
 
     private static bool _available;
@@ -40,7 +38,7 @@ internal static class LookBridge
         return sb.ToString();
     }
 
-    /// <summary>Forge is ready to build (the vanilla prefabs were available); always false without Jotunn.</summary>
+    /// <summary>Forge is ready to build (the vanilla prefabs were available).</summary>
     public static bool Ready => _available && ForgeLooks.Ready;
 
     /// <summary>No graphics device: a dedicated server (-nographics / batch mode).</summary>
@@ -48,12 +46,6 @@ internal static class LookBridge
 
     public static void Start(BaseUnityPlugin owner, ManualLogSource log)
     {
-        if (!Chainloader.PluginInfos.ContainsKey(JotunnGuid))
-        {
-            ModLog.Info("Looks are off: Jotunn isn't installed (overrides, clones and rules work without it).");
-            return;
-        }
-
         ForgeLooks.Start(owner, log);
         _available = true;
     }
@@ -85,7 +77,7 @@ internal static class LookBridge
         {
             if (_wanted.Count > 0)
             {
-                ModLog.Warning($"{_wanted.Sum(m => m.Value.Count)} look(s) skipped: Jotunn isn't installed.");
+                ModLog.Warning($"{_wanted.Sum(m => m.Value.Count)} look(s) skipped: Forge didn't start.");
             }
 
             return;
@@ -138,7 +130,7 @@ internal static class LookBridge
     }
 }
 
-/// <summary>Everything that touches Forge (and so Jotunn) lives here, so nothing loads Jotunn types when it is absent.</summary>
+/// <summary>Everything that touches Forge lives here.</summary>
 internal static class ForgeLooks
 {
     private static ForgeHost? _host;
@@ -147,7 +139,7 @@ internal static class ForgeLooks
     public static void Start(BaseUnityPlugin owner, ManualLogSource log)
     {
         _host = ForgeHost.Start(owner, new ForgeOptions { HotReload = false }, log);
-        // a look on a clone made at the main menu: Jotunn's prefab cache can't see it there, so Forge asks us first
+        // a look on a clone made at the main menu: Forge's own prefab lookup can't see it there, so it asks us first
         ForgeApi.ExtraPrefab = Hooks.PrefabCloner.TryGet;
     }
 

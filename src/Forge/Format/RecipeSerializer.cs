@@ -121,6 +121,14 @@ public static class RecipeSerializer
 
         if (root["components"] is { IsObject: true } components)
         {
+            if (components["replace"] is { IsObject: true } replace)
+                foreach (var pair in replace.Properties)
+                {
+                    if (pair.Value.AsString() is { Length: > 0 } to)
+                        recipe.ReplaceComponents[pair.Key] = to;
+                    else
+                        problems.Add($"components.replace.{pair.Key} needs the new type's name.");
+                }
             foreach (var r in components["remove"]?.Items ?? Array.Empty<JsonValue>())
                 if (r.AsString() is { Length: > 0 } name)
                     recipe.RemoveComponents.Add(name);
@@ -202,9 +210,17 @@ public static class RecipeSerializer
                 .Set("points", points));
         }
 
-        if (recipe.RemoveComponents.Count > 0 || recipe.AddComponents.Count > 0)
+        if (recipe.ReplaceComponents.Count > 0 || recipe.RemoveComponents.Count > 0 || recipe.AddComponents.Count > 0)
         {
             var components = JsonValue.NewObject();
+            if (recipe.ReplaceComponents.Count > 0)
+            {
+                var replace = JsonValue.NewObject();
+                foreach (var r in recipe.ReplaceComponents)
+                    replace.Set(r.Key, r.Value);
+                components.Set("replace", replace);
+            }
+
             if (recipe.RemoveComponents.Count > 0)
             {
                 var remove = JsonValue.NewArray();
@@ -300,6 +316,11 @@ public static class RecipeSerializer
         foreach (var removed in recipe.RemoveComponents)
             if (recipe.AddComponents.Any(a => a.Type == removed))
                 problems.Add($"components: {removed} is both removed and added.");
+        foreach (var replaced in recipe.ReplaceComponents.Keys)
+            if (recipe.RemoveComponents.Contains(replaced))
+                problems.Add($"components: {replaced} is both replaced and removed.");
+        if (recipe.Kind == RecipeKind.Creature && recipe.Craft != null)
+            problems.Add("craft: a creature has no recipe or build cost.");
 
         if (recipe.Snap != null && recipe.Snap.Mode != SnapMode.Keep && recipe.Kind == RecipeKind.Item)
             problems.Add("Snap points only apply to pieces.");
