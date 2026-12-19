@@ -1,7 +1,14 @@
 {
   "name": "NR-23 destroy: removing a wood pole with the hammer runs the destroy rule",
-  "description": "Places a pole 3 m ahead of the camera and removes it through Player.RemovePiece in the same frame.",
+  "description": "Places a pole 3 m ahead of the camera and removes it through Player.RemovePiece in the same frame. A workbench stands off to the side first: the game refuses to remove a wood pole with no workbench in range ($msg_missingstation).",
   "steps": [
+    {
+      "do": "place",
+      "prefab": "piece_workbench",
+      "dz": 0,
+      "dx": 5,
+      "as": "bench"
+    },
     {
       "do": "give",
       "prefab": "Hammer",
